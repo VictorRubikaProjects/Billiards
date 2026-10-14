@@ -7,7 +7,7 @@ public class PhysicsManager : MonoBehaviour
     [field: SerializeField] private BoundsData m_boundsData;
     [SerializeField] private float m_restitution = 0.8f;
     [SerializeField] private List<TriggerZone> m_triggerZones = new();
-    private const float BALL_RADIUS = 0.05f;
+    private const float BALL_RADIUS = 0.10f;
 
     private Bounds m_gameplayBounds;
     private readonly List<Ball> m_balls = new();
