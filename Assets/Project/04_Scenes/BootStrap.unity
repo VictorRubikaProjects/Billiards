@@ -216,7 +216,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PhysicsManager
   boundsData:
     center: {x: 0.17, y: 1.88, z: 0.26}
-    size: {x: 2.27, y: 0.41, z: 4.26}
+    size: {x: 2.16, y: 0.41, z: 4.32}
   restitution: 0.8
   triggerZones:
   - m_center: {x: -0.88, y: 2, z: -1.8}
