@@ -6,14 +6,16 @@ public class TargetBall : Ball
 {
     protected override void HandleZoneEntered() => StartCoroutine(Despawn());
     
-    private Vector3 m_sizeBall = new Vector3(0.1f, 0.1f, 0.1f);
+    private readonly Vector3 m_sizeBall = new(0.1f, 0.1f, 0.1f);
 
     private IEnumerator Despawn()
     {
         EventBus<OnCameraShake>.Raise(new OnCameraShake());
         
+        Velocity = Vector3.zero;
+        
         float elapsed = 0;
-        float duration = 0.5f;
+        float duration = 0.25f;
 
         while (elapsed < duration)
         {

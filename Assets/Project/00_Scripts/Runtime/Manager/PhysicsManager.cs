@@ -4,9 +4,9 @@ using UnityEngine;
 
 public class PhysicsManager : MonoBehaviour
 {
-    [field: SerializeField] private BoundsData m_boundsData;
-    [SerializeField] private float m_restitution = 0.8f;
-    [SerializeField] private List<TriggerZone> m_triggerZones = new();
+    [field: SerializeField] private BoundsData boundsData;
+    [SerializeField] private float restitution = 0.8f;
+    [SerializeField] private List<TriggerZone> triggerZones = new();
     private const float BALL_RADIUS = 0.10f;
 
     private Bounds m_gameplayBounds;
@@ -17,7 +17,7 @@ public class PhysicsManager : MonoBehaviour
 
     private void Awake()
     {
-        m_gameplayBounds = new Bounds(m_boundsData.center, m_boundsData.size);
+        m_gameplayBounds = new Bounds(boundsData.center, boundsData.size);
 
         m_onBallSpawnBinding = new EventBinding<OnBallSpawnEvent>(e => m_balls.Add(e.ball));
         m_onBallDespawnBinding = new EventBinding<OnBallDespawnEvent>(e => m_balls.Remove(e.ball));
@@ -37,15 +37,14 @@ public class PhysicsManager : MonoBehaviour
     {
         m_gameplayBounds.Update();
         ResolveBallCollisions();
-
-        foreach (TriggerZone zone in m_triggerZones)
+    
+        foreach (TriggerZone zone in triggerZones)
             zone.Update(m_balls, BALL_RADIUS);
     }
 
     private void ResolveBallCollisions()
     {
         float minDistance = BALL_RADIUS * 2f;
-        float minSqrDistance = minDistance * minDistance;
 
         for (int i = 0; i < m_balls.Count; i++)
         for (int j = i + 1; j < m_balls.Count; j++)
@@ -53,53 +52,49 @@ public class PhysicsManager : MonoBehaviour
             Ball a = m_balls[i];
             Ball b = m_balls[j];
 
-            Vector3 delta = b.transform.position - a.transform.position;
-            float sqrDistance = delta.sqrMagnitude;
-            if (sqrDistance >= minSqrDistance) continue;
+            float distance = Vector3.Distance(a.transform.position,b.transform.position);
 
-            float distance = Mathf.Sqrt(sqrDistance);
-            Vector3 normal = distance > Mathf.Epsilon ? delta / distance : Vector3.right;
+            if(distance > minDistance) continue;
 
-            float overlapDistance = (minDistance - distance)/2;
-            
-            a.transform.position -= overlapDistance * normal;
-            b.transform.position += overlapDistance * normal;
-            
-            float dotA = Vector3.Dot(a.Velocity, normal);
-            float dotB = Vector3.Dot(b.Velocity, -normal);
-            
-            if (dotA <= 0 && dotB <= 0) continue;
+            ResolveOverlap(a,b,distance,minDistance);
 
-            Vector3 vn;
+            Ball impactor = a.Velocity.sqrMagnitude > b.Velocity.sqrMagnitude ? a : b;
+            Ball impacted = impactor == a ? b : a;
 
-             if (dotA >= dotB)
-             {
-                 vn = dotA * normal;
-                 ApplyImpact(a,b,vn);
-             }
-             else
-             {
-                 vn = dotB * -normal;
-                 ApplyImpact(b,a,vn);
-             }
+            Vector3 vn = (b.transform.position - a.transform.position).normalized;
+
+            vn = a.Velocity.sqrMagnitude > b.Velocity.sqrMagnitude ? vn: -vn;
+
+            vn = Vector3.Dot(impactor.Velocity,vn) * vn; 
+
+            ApplyImpact(impactor,impacted,vn);
         }
-        
+    }
+
+    private void ResolveOverlap(Ball a, Ball b, float distance, float minDistance)
+    {
+        float overlapDistance = minDistance - distance;
+
+        Vector3 axis = (b.transform.position - a.transform.position).normalized;
+
+        a.transform.position += (overlapDistance * 0.5f) * -axis;
+        b.transform.position += (overlapDistance * 0.5f) * axis;        
     }
 
     private void ApplyImpact(Ball impactor, Ball impacted, Vector3 vn)
     {
         Vector3 vt = impactor.Velocity - vn;
         impactor.Velocity = vt;
-        impacted.Velocity += vn * m_restitution;
+        impacted.Velocity += vn * restitution;
     }
     
     
     private void OnDrawGizmos()
     {
         Gizmos.color = new Color(1f, 0f, 0f, 0.4f);
-        Gizmos.DrawWireCube(m_boundsData.center, m_boundsData.size);
+        Gizmos.DrawWireCube(boundsData.center, boundsData.size);
 
-        foreach (TriggerZone zone in m_triggerZones)
+        foreach (TriggerZone zone in triggerZones)
             zone.DrawGizmos();
     }
 }
